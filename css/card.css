@@ -1,0 +1,88 @@
+ .card-tile{
+    border-radius:16px; padding:14px; display:flex; align-items:center; justify-content:space-between;
+    border:1px solid #eee;
+  }
+  .card-icon-sm{
+    width:44px; height:44px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; font-size:16px; color:#fff;
+  }
+  .status-badge{
+    padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:600; white-space:nowrap;
+  }
+  .status-completed{ background-color:#E4F9EF; color:#0C9952; }
+  .status-active{ background-color:#E4F9EF; color:#0C9952; }
+  .control-item{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 0; border-bottom:1px solid #f0f0f0;
+  }
+  .control-item:last-child{ border-bottom:none; }
+  .control-icon{
+    width:38px; height:38px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;
+  }
+  .limit-bar{
+    height:6px; border-radius:10px; background-color:#eee; overflow:hidden;
+  }
+  .limit-bar-fill{
+    height:100%; background-color:#3D0000; border-radius:10px;
+  }
+  .primary-card-visual{
+    border-radius:16px; height:190px;
+    background: linear-gradient(135deg, #7A1010, #3D0000);
+    display:flex; align-items:center; justify-content:center;
+    color:rgba(255,255,255,0.6); font-size:0.85rem;
+  }
+
+.form-check-input {
+accent-color: #3D0000;
+background-color: #fff;
+border-color: #adb5bd;
+}
+
+.form-check-input:checked {
+background-color: #3D0000;
+border-color: brown;
+}
+
+.form-check-input:focus {
+border-color: white;
+box-shadow: 0 0 0 0.25rem rgba(245, 233, 233);
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  background-color: white;
+  display: flex;
+  justify-content: space-around; /* evenly spaced columns, like the image */
+  align-items: center;
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1);
+  z-index: 1030;
+}
+
+.bottom-nav .nav-item {
+  display: flex;
+  flex-direction: column; /* icon on top, label below */
+  align-items: center;
+  justify-content: center;
+  flex: 1; /* each item takes equal width */
+  text-decoration: none;
+  color: black;
+  font-size: 20px;
+}
+
+.bottom-nav .nav-item span {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.bottom-nav .nav-item:hover {
+  color: brown;
+}

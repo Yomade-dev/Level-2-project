@@ -1,0 +1,126 @@
+/* ===========================================================
+   LAYOUT FIX — sidebar locked to 100vh, main content fits screen
+   =========================================================== */
+
+/* Reset default body margin — prevents stray gaps around fixed elements */
+body {
+  margin: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Only the outer page wrapper (direct child of <body>) should be 100vh —
+   .d-flex is reused all over the markup (header rows, icon groups, etc.)
+   so a bare .d-flex selector would force ALL of them to 100vh too. */
+body > .d-flex {
+  height: 100vh;
+}
+
+/* Sidebar: fixed height, no overflow */
+#sidebar {
+  height: 100vh !important;
+  overflow: hidden;
+}
+
+/* Kill the oversized logout push-down that breaks 100vh —
+   let flexbox's mt-auto handle bottom placement instead */
+#sidebar .nav-link.mt-auto {
+  margin-top: auto !important;
+}
+
+/* Main content area: fill viewport, scroll only if truly needed */
+.p-4.flex-grow-1 {
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1rem !important;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tighten vertical rhythm everywhere */
+.row.g-4 {
+  --bs-gutter-y: 0.75rem;
+  margin-bottom: 0.75rem !important;
+}
+
+.rounded-4.p-4,
+.bg-white.rounded-4.p-4 {
+  padding: 1rem !important;
+}
+
+.mb-4 { margin-bottom: 0.75rem !important; }
+.mb-3 { margin-bottom: 0.5rem !important; }
+.mb-5 { margin-bottom: 0.75rem !important; }
+
+/* Shrink the donut chart a bit */
+.rounded-circle[style*="140px"] {
+  width: 110px !important;
+  height: 110px !important;
+}
+.rounded-circle.bg-white[style*="90px"] {
+  width: 70px !important;
+  height: 70px !important;
+}
+
+/* Tighten table rows */
+.table td, .table th {
+  padding: 0.4rem 0.5rem !important;
+}
+
+/* Shrink card titles slightly */
+h6.fw-bold { font-size: 0.95rem; }
+h3.fw-bold { font-size: 1.5rem; }
+h5.fw-bold { font-size: 1.05rem; }
+
+/* Leave room above the fixed bottom-nav on mobile so it doesn't
+   cover the last row of content when the content area scrolls */
+@media (max-width: 991.98px) {
+  .p-4.flex-grow-1 {
+    padding-bottom: 76px !important; /* 60px nav + 16px breathing room */
+  }
+}
+
+
+/* ===========================================================
+   BOTTOM NAV (mobile)
+   =========================================================== */
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  background-color: white;
+  display: flex;
+  justify-content: space-around; /* evenly spaced columns, like the image */
+  align-items: center;
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.1);
+  z-index: 1030;
+}
+
+.bottom-nav .nav-item {
+  display: flex;
+  flex-direction: column; /* icon on top, label below */
+  align-items: center;
+  justify-content: center;
+  flex: 1; /* each item takes equal width */
+  text-decoration: none;
+  color: black;
+  font-size: 20px;
+}
+
+.bottom-nav .nav-item span {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.bottom-nav .nav-item:hover {
+  color: brown;
+}
