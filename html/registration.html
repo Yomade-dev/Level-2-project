@@ -117,22 +117,26 @@
           </div>
 
           <div class="mb-3">
-            <label class="form-label fw-semibold">Password</label>
-            <div class="input-group">
-              <span class="input-group-text bg-white"><i class="fa-solid fa-lock"></i></span>
-              <input type="password" id="regPassword" class="form-control" placeholder="Create a password" required minlength="6">
-              <span class="input-group-text bg-white"><i class="fa-regular fa-eye"></i></span>
-            </div>
+          <label class="form-label fw-semibold">Password</label>
+          <div class="input-group">
+          <span class="input-group-text bg-white"><i class="fa-solid fa-lock"></i></span>
+          <input type="password" id="regPassword" class="form-control" placeholder="Enter your password" required minlength="6">
+          <span class="input-group-text bg-white" id="toggleRegPassword" style="cursor:pointer;">
+          <i class="fa-regular fa-eye"></i>
+          </span>
+          </div>
           </div>
 
-          <div class="mb-3">
-            <label class="form-label fw-semibold">Confirm Password</label>
-            <div class="input-group">
-              <span class="input-group-text bg-white"><i class="fa-solid fa-lock"></i></span>
-              <input type="password" id="confirmPassword" class="form-control" placeholder="Confirm your password" required minlength="6">
-              <span class="input-group-text bg-white"><i class="fa-regular fa-eye"></i></span>
-            </div>
-          </div>
+         <div class="mb-3">
+        <label class="form-label fw-semibold">Confirm Password</label>
+        <div class="input-group">
+        <span class="input-group-text bg-white"><i class="fa-solid fa-lock"></i></span>
+        <input type="password" id="confirmPassword" class="form-control" placeholder="Confirm your password" required minlength="6">
+        <span class="input-group-text bg-white" id="toggleConfirmPassword" style="cursor:pointer;">
+        <i class="fa-regular fa-eye"></i>
+        </span>
+        </div>
+        </div>
 
           <div id="registerError" class="text-danger small mb-3"></div>
 
@@ -170,6 +174,11 @@
     getAuth,
     createUserWithEmailAndPassword
   } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    setDoc
+  } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCUId90usNEwnYqLG5xts9k-Za6ZZ-fRbU",
@@ -182,6 +191,7 @@
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
+  const db = getFirestore(app);
 
   const registerForm = document.getElementById('registerForm');
   const registerBtn = document.getElementById('registerBtn');
@@ -191,7 +201,11 @@
     e.preventDefault();
     errorBox.textContent = '';
 
+    const fullName = document.getElementById('fullName').value.trim();
     const email = document.getElementById('regEmail').value.trim();
+    const phoneNumber = document.getElementById('phoneNumber').value.trim();
+    const dob = document.getElementById('dob').value;
+    const accountType = document.getElementById('accountType').value;
     const password = document.getElementById('regPassword').value;
     const confirmPassword = document.getElementById('confirmPassword').value;
 
@@ -209,6 +223,18 @@
     registerBtn.textContent = 'Creating account...';
 
     createUserWithEmailAndPassword(auth, email, password)
+      .then((userCredential) => {
+        const user = userCredential.user;
+        sessionStorage.setItem('swiftbank_justRegistered_' + user.uid, 'true');
+        return setDoc(doc(db, 'users', user.uid), {
+          fullName: fullName,
+          email: email,
+          phoneNumber: phoneNumber,
+          dob: dob,
+          accountType: accountType,
+          createdAt: new Date().toISOString()
+        });
+      })
       .then(() => {
         window.location.href = './login.html';
       })
@@ -227,6 +253,24 @@
         }
       });
   });
+
+  // Password show/hide toggles
+  function setupPasswordToggle(toggleId, inputId) {
+    const toggle = document.getElementById(toggleId);
+    const input = document.getElementById(inputId);
+
+    toggle.addEventListener('click', function () {
+      const isPassword = input.getAttribute('type') === 'password';
+      input.setAttribute('type', isPassword ? 'text' : 'password');
+
+      const icon = this.querySelector('i');
+      icon.classList.toggle('fa-eye');
+      icon.classList.toggle('fa-eye-slash');
+    });
+  }
+
+  setupPasswordToggle('toggleRegPassword', 'regPassword');
+  setupPasswordToggle('toggleConfirmPassword', 'confirmPassword');
 </script>
 
 </body>

@@ -7,6 +7,21 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="../css/dashboard.css">
+  <style>
+    /* ADDED: matches the avatar-placeholder-sm style used on profile.html
+       so the topbar avatar looks identical across pages */
+    .avatar-placeholder-sm{
+      width:36px;
+      height:36px;
+      border-radius:50%;
+      background-color:#e9ecef;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#adb5bd;
+      font-size:1rem;
+    }
+  </style>
 </head>
 <body>
   <div class="d-flex">
@@ -47,7 +62,7 @@
           <a href="" class="nav-link" style="color:#fff; font-weight:500;"><i class="fa-solid fa-hand-holding-dollar me-2"></i>Loans</a>
         </li>
         <li class="nav-item mb-5">
-          <a href="" class="nav-link " style="color:#fff; font-weight:500;"><i class="fa-solid fa-user me-2"></i>Profile</a>
+          <a href="../html/profile.html" class="nav-link " style="color:#fff; font-weight:500;"><i class="fa-solid fa-user me-2"></i>Profile</a>
         </li>
       </ul>
       <div class="d-block" style=" margin-top:160px !important;">
@@ -77,7 +92,13 @@
           <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.6rem;">3</span>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <div class="rounded-circle bg-light" style="width:36px; height:36px;"></div>
+          <!-- CHANGED: was a plain empty grey circle — now the same
+               placeholder/image pattern used on profile.html so the
+               uploaded avatar can be displayed here too -->
+          <span class="avatar-placeholder-sm" id="topbarAvatarPlaceholder">
+            <i class="fa-solid fa-user"></i>
+          </span>
+          <img src="" class="rounded-circle d-none" width="36" height="36" id="topbarAvatarImg" alt="Profile photo">
           <span class="fw-semibold" id="topRightName">Guest</span>
           <i class="fa-solid fa-chevron-down small text-secondary"></i>
         </div>
@@ -89,7 +110,7 @@
     <div class="d-block d-md-none col-lg-12 d-flex gap-5 rounded-5 mb-3">
       <div class="col-lg bg-white h-25 w-75 d-flex gap-3">
         <div class="bg-light" style="border-radius: 50%; height: 50px; width: 50px;"></div>
-        <h5 style="font-size: 18px; padding-top: 5px;" id="mobileGreeting">Good day, Guest</h5>
+        <h5 style="font-size: 18px; padding-top: 5px;" id="mobileGreeting">Good day,</h5>
       </div>
 
       <div class="d-flex gap-3">
@@ -432,6 +453,11 @@
     onAuthStateChanged,
     signOut
   } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    getDoc
+  } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCUId90usNEwnYqLG5xts9k-Za6ZZ-fRbU",
@@ -444,48 +470,45 @@
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
+  const db = getFirestore(app);
 
-  // onAuthStateChanged is Firebase's way of asynchronously telling you
-  // whether someone is currently logged in. It fires once automatically
-  // when the page loads (after Firebase checks its saved session), and
-  // again any time the user logs in or out elsewhere. We use it here as
-  // a route guard: if nobody is logged in, there's no dashboard to show,
-  // so redirect to login instead of leaving a blank/broken page.
   onAuthStateChanged(auth, (user) => {
     if (!user) {
       window.location.href = './login.html';
       return;
     }
-
     loadDashboard(user);
   });
 
-  function loadDashboard(user) {
-    // Fallback in case displayName is ever missing (e.g. an account
-    // created directly through the Firebase console rather than your
-    // registration form) — use the part of the email before the @.
-    const displayName = user.displayName || user.email.split('@')[0];
-    const firstName = displayName.split(' ')[0];
+  async function loadDashboard(user) {
+    const userDocSnap = await getDoc(doc(db, 'users', user.uid));
 
-    document.getElementById('welcomeName').textContent = displayName + ' 👋';
+    // Fallback in case the Firestore doc is ever missing (e.g. an
+    // account created directly through the Firebase console).
+    const userData = userDocSnap.exists() ? userDocSnap.data() : {};
+    const fullName = userData.fullName || user.email.split('@')[0];
+    const firstName = fullName.split(' ')[0];
+
+    document.getElementById('welcomeName').textContent = fullName + ' 👋';
     document.getElementById('topRightName').textContent = firstName;
     document.getElementById('mobileGreeting').textContent = 'Good day, ' + firstName;
 
-    // Read back the extra registration fields (account number, account
-    // type, etc.) that were saved to localStorage under this user's uid,
-    // since Firebase Auth itself doesn't have a slot for custom fields
-    // like these without adding Firestore.
-    const storedDataRaw = localStorage.getItem('swiftbank_user_' + user.uid);
-    const userData = storedDataRaw ? JSON.parse(storedDataRaw) : null;
-
-    if (!userData) return; // nothing more to fill in
-
-    if (userData.accountNumber) {
-      // .slice(-4) grabs the last 4 characters of the string — same
-      // masked format your mockup already used ("•••• 1234").
-      const last4 = userData.accountNumber.slice(-4);
-      document.getElementById('accountMask').textContent = 'Main Account •••• ' + last4;
+    // ADDED: show the uploaded profile photo in the topbar, if one exists.
+    // Falls back to the placeholder icon (already in the HTML) if the
+    // user hasn't uploaded a photo yet.
+    if (userData.photoURL) {
+      const topbarImg = document.getElementById('topbarAvatarImg');
+      topbarImg.src = userData.photoURL;
+      topbarImg.classList.remove('d-none');
+      document.getElementById('topbarAvatarPlaceholder').classList.add('d-none');
     }
+
+    // Pseudo account number derived from the user's UID (Firestore has
+    // no accountNumber field yet) — stable across sessions since UID
+    // never changes for the same user.
+    const pseudoAccountNumber = user.uid.replace(/\D/g, '').padEnd(10, '0').slice(0, 10);
+    const last4 = pseudoAccountNumber.slice(-4);
+    document.getElementById('accountMask').textContent = 'Main Account •••• ' + last4;
 
     const typeLabel = userData.accountType
       ? userData.accountType.charAt(0).toUpperCase() + userData.accountType.slice(1)
@@ -493,27 +516,22 @@
     document.getElementById('accountTypeBadge').textContent = typeLabel;
 
     // Show the "account created" modal only on the very first dashboard
-    // visit after registration — controlled by the one-time flag that
-    // registration.html set in localStorage.
+    // visit after registration — controlled by a one-time sessionStorage
+    // flag (sessionStorage clears itself when the tab closes, so this
+    // never lingers across future logins the way localStorage would).
     const justRegisteredKey = 'swiftbank_justRegistered_' + user.uid;
-    if (localStorage.getItem(justRegisteredKey) === 'true') {
-      document.getElementById('welcomeAccountName').textContent = userData.fullName || displayName;
-      document.getElementById('welcomeAccountNumber').textContent = userData.accountNumber || '—';
+    if (sessionStorage.getItem(justRegisteredKey) === 'true') {
+      document.getElementById('welcomeAccountName').textContent = fullName;
+      document.getElementById('welcomeAccountNumber').textContent = pseudoAccountNumber;
       document.getElementById('welcomeAccountType').textContent = typeLabel;
 
       const welcomeModal = new bootstrap.Modal(document.getElementById('accountCreatedModal'));
       welcomeModal.show();
 
-      // Remove the flag right away so refreshing the page, or logging
-      // back in later, never triggers this modal again.
-      localStorage.removeItem(justRegisteredKey);
+      sessionStorage.removeItem(justRegisteredKey);
     }
   }
 
-  // The sidebar has two "Logout" links (one for the offcanvas/mobile
-  // layout structure, though currently only one renders per view) —
-  // querySelectorAll + forEach wires up all matching links at once
-  // instead of hunting down each by a separate id.
   document.querySelectorAll('a[href="login.html"]').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
