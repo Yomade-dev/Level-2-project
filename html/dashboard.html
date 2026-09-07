@@ -456,7 +456,8 @@
   import {
     getFirestore,
     doc,
-    getDoc
+    getDoc,
+    updateDoc
   } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -472,6 +473,16 @@
   const auth = getAuth(app);
   const db = getFirestore(app);
 
+  // Reads the DEVICE's local clock (new Date() always uses whatever
+  // timezone the user's device is set to) and returns a time-of-day
+  // greeting based on it.
+  function getTimeGreeting() {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
   onAuthStateChanged(auth, (user) => {
     if (!user) {
       window.location.href = './login.html';
@@ -482,20 +493,15 @@
 
   async function loadDashboard(user) {
     const userDocSnap = await getDoc(doc(db, 'users', user.uid));
-
-    // Fallback in case the Firestore doc is ever missing (e.g. an
-    // account created directly through the Firebase console).
     const userData = userDocSnap.exists() ? userDocSnap.data() : {};
     const fullName = userData.fullName || user.email.split('@')[0];
     const firstName = fullName.split(' ')[0];
+    const greeting = getTimeGreeting();
 
     document.getElementById('welcomeName').textContent = fullName + ' 👋';
     document.getElementById('topRightName').textContent = firstName;
-    document.getElementById('mobileGreeting').textContent = 'Good day, ' + firstName;
+    document.getElementById('mobileGreeting').textContent = greeting + ', ' + firstName;
 
-    // ADDED: show the uploaded profile photo in the topbar, if one exists.
-    // Falls back to the placeholder icon (already in the HTML) if the
-    // user hasn't uploaded a photo yet.
     if (userData.photoURL) {
       const topbarImg = document.getElementById('topbarAvatarImg');
       topbarImg.src = userData.photoURL;
@@ -503,9 +509,6 @@
       document.getElementById('topbarAvatarPlaceholder').classList.add('d-none');
     }
 
-    // Pseudo account number derived from the user's UID (Firestore has
-    // no accountNumber field yet) — stable across sessions since UID
-    // never changes for the same user.
     const pseudoAccountNumber = user.uid.replace(/\D/g, '').padEnd(10, '0').slice(0, 10);
     const last4 = pseudoAccountNumber.slice(-4);
     document.getElementById('accountMask').textContent = 'Main Account •••• ' + last4;
@@ -515,10 +518,13 @@
       : 'Savings';
     document.getElementById('accountTypeBadge').textContent = typeLabel;
 
-    // Show the "account created" modal only on the very first dashboard
-    // visit after registration — controlled by a one-time sessionStorage
-    // flag (sessionStorage clears itself when the tab closes, so this
-    // never lingers across future logins the way localStorage would).
+    // Record this login's timestamp (device time, stored as ISO so it's
+    // easy to reformat later) — this becomes the "Last Login" value
+    // shown on profile.html.
+    await updateDoc(doc(db, 'users', user.uid), {
+      lastLogin: new Date().toISOString()
+    });
+
     const justRegisteredKey = 'swiftbank_justRegistered_' + user.uid;
     if (sessionStorage.getItem(justRegisteredKey) === 'true') {
       document.getElementById('welcomeAccountName').textContent = fullName;
